@@ -7,6 +7,14 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Phase 2: thread-safe provider `registry` with `Context` helpers, `Clone`,
+  and override-on-reregister.
+- Primitive providers: `person` (name/first/last), `internet`
+  (email/username/url/domain/ipv4), `address` (city/country/street/zip),
+  `lorem` (word/sentence/paragraph).
+- `locales` loader: embedded JSON (en, es), per-key English fallback, caching.
+- `WithRegistry` option, package-level `RegisterProvider`, and `Generator.Value`
+  plus typed convenience accessors (`Name`, `Email`, `City`, ...).
 - Phase 1 skeleton: `Generator`, `New` with functional options
   (`WithSeed`, `WithLocale`, `WithRand`).
 - `random` package: per-generator `Source`, no package-level rand;

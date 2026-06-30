@@ -1,6 +1,9 @@
 package faker
 
-import "github.com/martin3zra/faker/random"
+import (
+	"github.com/martin3zra/faker/random"
+	"github.com/martin3zra/faker/registry"
+)
 
 // Option configures a Generator at construction time. Options are applied once
 // in New; configuration is immutable thereafter.
@@ -27,4 +30,10 @@ func WithLocale(tag string) Option {
 // for tests (recording sources) or crypto-backed entropy.
 func WithRand(src random.Source) Option {
 	return func(c *config) { c.source = src }
+}
+
+// WithRegistry uses r instead of the default provider registry. The Generator
+// takes an independent snapshot, so later changes to r do not affect it.
+func WithRegistry(r *registry.Registry) Option {
+	return func(c *config) { c.registry = r }
 }

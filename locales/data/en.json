@@ -1,0 +1,11 @@
+{
+  "first_name": ["James", "Mary", "John", "Patricia", "Robert", "Jennifer", "Michael", "Linda", "William", "Elizabeth", "David", "Barbara", "Richard", "Susan", "Joseph", "Jessica", "Thomas", "Sarah", "Charles", "Karen", "Olivia", "Liam", "Emma", "Noah", "Ava"],
+  "last_name": ["Smith", "Johnson", "Williams", "Brown", "Jones", "Garcia", "Miller", "Davis", "Rodriguez", "Martinez", "Hernandez", "Lopez", "Gonzalez", "Wilson", "Anderson", "Taylor", "Moore", "Jackson", "Martin", "Lee", "Clark", "Lewis", "Walker", "Hall", "Young"],
+  "city": ["Springfield", "Riverside", "Franklin", "Greenville", "Bristol", "Clinton", "Fairview", "Salem", "Madison", "Georgetown", "Arlington", "Ashland", "Burlington", "Manchester", "Oxford"],
+  "country": ["United States", "Canada", "Mexico", "Brazil", "United Kingdom", "France", "Germany", "Italy", "Spain", "Portugal", "Japan", "China", "Australia", "India", "Argentina"],
+  "street_suffix": ["Street", "Avenue", "Boulevard", "Lane", "Road", "Drive", "Court", "Place", "Way", "Terrace"],
+  "company_suffix": ["Inc", "LLC", "Group", "Holdings", "Partners", "Labs", "Systems", "Solutions"],
+  "domain_tld": ["com", "net", "org", "io", "co"],
+  "email_domain": ["example.com", "mail.com", "test.org", "demo.net"],
+  "lorem_word": ["lorem", "ipsum", "dolor", "sit", "amet", "consectetur", "adipiscing", "elit", "sed", "do", "eiusmod", "tempor", "incididunt", "ut", "labore", "et", "dolore", "magna", "aliqua", "enim", "minim", "veniam", "quis", "nostrud", "exercitation"]
+}
