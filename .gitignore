@@ -1,0 +1,4 @@
+/faker
+*.out
+*.test
+.DS_Store
