@@ -215,6 +215,22 @@ accounts, _ := builder.Emit(
 `ToRow` maps a struct to columns (`db:"col"` tag or snake_case; scalars only —
 relations are persisted separately).
 
+## Use cases
+
+Two runnable example modules cover realistic scenarios end to end:
+
+- [`examples/invoice`](examples/invoice) — 36 table-driven fixture scenarios
+  (single/multi line, taxes, discounts, currency, numbering, relations,
+  validation-failure cases) built purely with `builder`, no database.
+- [`examples/persist`](examples/persist) — the full DB story against a real
+  in-memory SQLite database: `ToRow`, `Emit` + `MemorySink`, `Emit` +
+  `SQLSink`, FK wiring via `For`, and an atomic `WithTx` + `Attach` pivot
+  seed (including rollback on error). It's its own Go module (own
+  `go.mod`) so the SQLite driver never becomes a dependency of the core
+  `faker` module.
+
+Run either with `go test ./...` from inside the example directory.
+
 ## CLI
 
 `cmd/faker` generates data and code from a compact camel spec:
