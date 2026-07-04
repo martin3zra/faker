@@ -6,10 +6,11 @@ A modern fake-data library for Go 1.25+ — generic-first, concurrency-safe,
 deterministic, and extensible. Not a port of PHP Faker: this is what Faker would
 look like if designed today for idiomatic Go.
 
-> **Status: Phase 4.** Struct generation, cached reflection, the `fake:` tag
-> parser, two YAML front-ends, a uniqueness engine, and `len` enforcement are in
-> place. Domain providers and the CLI land in Phases 5–6. See
-> [DESIGN.md](DESIGN.md) for the full plan.
+> **Status: feature-complete (Phases 1–6).** Struct + YAML generation, cached
+> reflection, the `fake:` tag parser, three front-ends, a uniqueness engine,
+> constraints, 44 provider keys, test-data builders (traits/states/relations/
+> persistence), and a codegen CLI are all in place. See [DESIGN.md](DESIGN.md)
+> for the architecture.
 
 ## Install
 
@@ -234,13 +235,16 @@ many, _ := models.NewInvoice(g).Overdue().Count(3).Many()
 
 ## Pluggable sinks
 
-Generation is decoupled from destination. In-memory and JSON ship now; DB / CSV
-/ SQL adapters come later without touching the core.
+Generation is decoupled from destination via the `Sink` interface. Five ship in
+the core; add your own (e.g. a playsql adapter) without touching it.
 
 ```go
 var rows faker.Rows
-g.GenerateInto(schema, faker.MemorySink(&rows))   // (Phase 4)
-g.GenerateInto(schema, faker.JSONSink(os.Stdout))
+g.GenerateInto(schema, faker.MemorySink(&rows))         // collect in memory
+g.GenerateInto(schema, faker.JSONSink(os.Stdout))       // streamed JSON array
+g.GenerateInto(schema, faker.CSVSink(os.Stdout))        // CSV with header
+g.GenerateInto(schema, faker.SQLDumpSink(w, "users"))   // INSERT statements
+g.GenerateInto(schema, faker.SQLSink(db, "users"))      // execute against a DB
 ```
 
 ## Determinism
