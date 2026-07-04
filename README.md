@@ -170,8 +170,21 @@ orders, _ := builder.Has(
 `FromSchema` also overlays the spec's field directives onto the struct (YAML
 wins over struct-tag defaults; states win over both).
 
-Persistence (`Create` via a `Sink`/playsql) is Phase 5c. A CLI emitting typed
-method sugar (`Customer(g).Active().CreditLimit(1000).Build()`) is Phase 6.
+Persist to a real database — `Emit` builds then writes rows to any `Sink`. The
+`SQLSink` uses only stdlib `database/sql`, so it works with any driver (and the
+core never imports an ORM):
+
+```go
+db, _ := sql.Open("sqlite", ":memory:")
+accounts, _ := builder.Emit(
+    builder.New[Account](g).With(Active).Count(1000),
+    faker.SQLSink(db, "accounts"),           // or WithDialect(faker.Dollar) for Postgres
+)
+```
+
+`ToRow` maps a struct to columns (`db:"col"` tag or snake_case; scalars only —
+relations are persisted separately). A CLI emitting typed method sugar
+(`Customer(g).Active().CreditLimit(1000).Build()`) is Phase 6.
 
 ## Pluggable sinks
 

@@ -271,14 +271,18 @@ func JSONSink(w io.Writer) Sink
 //   CSVSink, SQLSink (INSERT statements), PlaySQLSink (insert via your ORM)
 ```
 
-A `PlaySQLSink` lives in its own sub-package or external module so the core
-never imports `playsql` — framework independence preserved. Flow:
+`SQLSink` (Phase 5c) depends only on stdlib `database/sql` via a tiny `Execer`
+interface, so the core imports no driver or ORM. A dedicated `PlaySQLSink` (using
+playsql's model insert) can live in its own nested module later without changing
+the core. Flow:
 
 ```go
 rows := faker.Rows{}
 g.GenerateInto(schema, faker.MemorySink(&rows))   // in memory
 g.GenerateInto(schema, faker.JSONSink(os.Stdout)) // streamed JSON
-// g.GenerateInto(schema, playsqlfaker.Sink(db, "customers")) // later
+
+db, _ := sql.Open("sqlite", ":memory:")
+builder.Emit(userFactory.Count(100), faker.SQLSink(db, "users")) // real DB
 ```
 
 ---

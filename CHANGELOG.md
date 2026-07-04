@@ -7,6 +7,10 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Phase 5c: persistence. `faker.ToRow` (struct→Row: `db` tag or snake_case,
+  scalars only, relations omitted), `faker.SQLSink` (INSERT via a stdlib
+  `Execer` — `*sql.DB`/`*sql.Tx` — with Question/Dollar/At dialects, no driver
+  dependency), and `builder.Emit` (build → rows → any Sink; returns built values).
 - Phase 5b: schema→struct bridge `Generator.FillSchema` — overlays YAML field
   directives onto a typed struct (case-insensitive field match); `FromSchema`
   now honors field specs, not just states.
