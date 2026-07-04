@@ -7,6 +7,18 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Phase 4: `unique` engine (per-scope collision detect + bounded retry +
+  `ErrExhausted`), wired to the `unique` directive on both the struct and YAML
+  paths; `WithUnique` to share a scope across Generators.
+- `len` constraint enforcement on strings (truncate/pad to rune length).
+- Compact camel spec loader `LoadCamel`: flexible entity key + inline
+  `field: <type/provider> <directives>` props, reusing the tag grammar.
+- Type-name providers in the schema path (`string`/`int`/`float`/`bool`).
+
+### Fixed
+- Provider/oneof/default directives on pointer fields (deref before applying).
+
+### Added (earlier)
 - Phase 3: reflection engine with `Struct[T]`, `Slice[T]`, `Map[K,V]`
   (package-level generic functions), and recursive `Fill` (pointers, slices,
   arrays, maps, embedded and nested structs, `time.Time`), with a depth guard

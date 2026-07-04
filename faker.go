@@ -21,6 +21,7 @@ import (
 	"github.com/martin3zra/faker/providers/person"
 	"github.com/martin3zra/faker/random"
 	"github.com/martin3zra/faker/registry"
+	"github.com/martin3zra/faker/unique"
 )
 
 // Generator produces fake data. It holds an immutable configuration, its own
@@ -28,10 +29,11 @@ import (
 // single Generator is safe for concurrent use and shares no mutable state with
 // other generators.
 type Generator struct {
-	cfg config
-	src random.Source
-	reg *registry.Registry
-	loc *locales.Data
+	cfg  config
+	src  random.Source
+	reg  *registry.Registry
+	loc  *locales.Data
+	uniq *unique.Tracker
 }
 
 // New constructs a Generator from the supplied Options. Configuration is
@@ -58,7 +60,12 @@ func New(opts ...Option) *Generator {
 		panic(fmt.Sprintf("faker: new: %v", err))
 	}
 
-	return &Generator{cfg: cfg, src: src, reg: reg, loc: loc}
+	uniq := cfg.unique
+	if uniq == nil {
+		uniq = unique.New(unique.DefaultRetries)
+	}
+
+	return &Generator{cfg: cfg, src: src, reg: reg, loc: loc, uniq: uniq}
 }
 
 // Locale reports the locale this Generator was configured with.

@@ -1,14 +1,17 @@
 package faker
 
 import (
+	"errors"
 	"fmt"
 	"reflect"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/martin3zra/faker/internal"
 	"github.com/martin3zra/faker/random"
 	"github.com/martin3zra/faker/tags"
+	"github.com/martin3zra/faker/unique"
 )
 
 // maxDepth bounds recursion so self-referential types (e.g. linked lists or
@@ -115,11 +118,61 @@ func (g *Generator) fill(v reflect.Value, tag tags.Tag, depth int) error {
 		if err != nil {
 			return err
 		}
+		if tag.Len > 0 {
+			if s, ok := val.(string); ok {
+				val = applyLen(s, tag.Len)
+			}
+		}
 		return setAny(v, val)
 	}
 
 	return g.fillByType(v, tag, depth)
 }
+
+// fillField fills a named struct field, applying the unique directive by
+// retrying generation through the tracker until the value is fresh.
+func (g *Generator) fillField(v reflect.Value, tag tags.Tag, depth int, scope string) error {
+	if !tag.Unique || g.uniq == nil {
+		return g.fill(v, tag, depth)
+	}
+	base := tag
+	base.Unique = false
+	val, err := g.uniq.Retry(scope, func() (any, error) {
+		tmp := reflect.New(v.Type()).Elem()
+		if err := g.fill(tmp, base, depth); err != nil {
+			return nil, err
+		}
+		return tmp.Interface(), nil
+	})
+	if err != nil {
+		if errors.Is(err, unique.ErrExhausted) {
+			return ErrUniqueExhausted
+		}
+		return err
+	}
+	v.Set(reflect.ValueOf(val))
+	return nil
+}
+
+// applyLen coerces s to exactly n runes: truncating if longer, padding with
+// filler letters if shorter. n <= 0 leaves s unchanged.
+func applyLen(s string, n int) string {
+	if n <= 0 {
+		return s
+	}
+	r := []rune(s)
+	if len(r) >= n {
+		return string(r[:n])
+	}
+	var b strings.Builder
+	b.WriteString(s)
+	for utf8Count(b.String()) < n {
+		b.WriteByte(byte('a' + (b.Len() % 26)))
+	}
+	return string([]rune(b.String())[:n])
+}
+
+func utf8Count(s string) int { return len([]rune(s)) }
 
 func (g *Generator) fillByType(v reflect.Value, tag tags.Tag, depth int) error {
 	switch v.Kind() {
@@ -133,14 +186,14 @@ func (g *Generator) fillByType(v reflect.Value, tag tags.Tag, depth int) error {
 			return err
 		}
 		for _, f := range meta.Fields {
-			if err := g.fill(v.Field(f.Index), f.Tag, depth+1); err != nil {
+			if err := g.fillField(v.Field(f.Index), f.Tag, depth+1, f.Name); err != nil {
 				return &FieldError{Field: f.Name, Err: err}
 			}
 		}
 		return nil
 
 	case reflect.String:
-		v.SetString(g.str("word"))
+		v.SetString(applyLen(g.str("word"), tag.Len))
 		return nil
 
 	case reflect.Bool:

@@ -3,6 +3,7 @@ package faker
 import (
 	"github.com/martin3zra/faker/random"
 	"github.com/martin3zra/faker/registry"
+	"github.com/martin3zra/faker/unique"
 )
 
 // config is the immutable configuration of a Generator. It is assembled once in
@@ -13,6 +14,7 @@ type config struct {
 	locale   string
 	source   random.Source
 	registry *registry.Registry
+	unique   *unique.Tracker
 }
 
 // defaultConfig returns the baseline configuration before any Option is

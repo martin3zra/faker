@@ -164,12 +164,29 @@ fields:
     nullable: 30
 ```
 
-### 4c. camel migration YAML (adapter)
+### 4c. camel compact spec (`LoadCamel`)
 
-A camel migration file describes a DB table (columns + types). An **adapter**
-reads it and infers providers from column type/name (e.g. `email VARCHAR` →
-`email` provider, `created_at TIMESTAMP` → `date`), producing the same internal
-`Schema`. Explicit `fake:` hints in the migration override inference.
+A terser, camel-flavored YAML. The entity name is a flexible top-level key
+(`model`/`record`/`resource`/`type`/`builder`/`entity`); each prop is
+`field: <type-or-provider> <directives>`, space-separated, directives using a
+colon (`between:18,25`, `nullable:30`, `oneof:a,b`, `len:32`, bare `unique`):
+
+```yaml
+model: customer
+count: 100
+props:
+  - id: int between:1,1000000 unique
+  - name: string unique
+  - email: email unique
+  - age: int between:18,25
+  - status: oneof:active,pending
+  - middle: name nullable:30
+```
+
+Types (`string`/`int`/`float`/`bool`) and providers (`email`/`name`/`city`/…)
+share the first-token slot. Internally this reuses the exact tag directive
+grammar (space→comma, colon→equals) and produces the same `FieldSpec`, so it is
+just another normalizer — no new engine code.
 
 ### Shared parser — the key design
 
@@ -290,14 +307,14 @@ type FieldError struct { Field string; Err error } // wraps, unwraps
 type Provider interface {
     Keys() []string                 // e.g. "name","first_name","last_name"
     Generate(key string, ctx Context) (any, error)
-    Locale() string                 // data locale this provider serves
 }
 faker.RegisterProvider(person.Provider{})  // default registry
 ```
 
-`Context` carries the `random.Source`, resolved locale data, and the active
-`unique.Tracker`. Registry is thread-safe (copy-on-write or `sync.RWMutex`);
-lookups on the hot path are pre-resolved into the compiled plan (§6).
+`Context` carries the `random.Source` and resolved locale data, plus `Pick`/
+`Intn` helpers. Uniqueness is enforced one level up (in the engine, keyed by
+field name) rather than inside providers, so providers stay stateless. Registry
+is thread-safe (`sync.RWMutex`) and `Clone`d per Generator for immutability.
 
 Directive parser is equally pluggable: new `fake:` directives register a
 `Directive` without breaking existing tags.
@@ -329,10 +346,10 @@ Detect collision → retry generation → after N attempts return
 > Iterative. Each phase: design → implement → test → benchmark → document →
 > commit. Do not start a phase until the previous is complete & releasable.
 
-- **Phase 1** — skeleton, `Config`, `Generator`, random engine, options, tests, README. *(this doc + skeleton)*
-- **Phase 2** — provider registry, primitive providers, locale loader, tests.
-- **Phase 3** — struct generation, metadata cache, reflection engine, tags, recursive `Fill`, **the shared-parser `Schema` + YAML fake-spec**, tests, benchmarks.
-- **Phase 4** — unique, constraints/directives, custom providers/types, **camel adapter + Sink interface (memory/json)**, tests.
+- **Phase 1** ✅ — skeleton, config, `Generator`, random engine, options, sinks, tests, README.
+- **Phase 2** ✅ — provider registry, primitive providers, locale loader, tests.
+- **Phase 3** ✅ — struct generation, metadata cache, reflection engine, tags, recursive `Fill`, shared-parser `Schema` + YAML fake-spec, benchmarks.
+- **Phase 4** ✅ — unique engine, constraint enforcement (`len`), custom providers/types, compact camel loader (`LoadCamel`), tests.
 - **Phase 5** — domain providers (finance, internet, commerce, vehicles, food, ...), tests.
 - **Phase 6** — CLI: yaml → json/csv/sql/structs; `PlaySQLSink` adapter.
 
@@ -341,5 +358,10 @@ Detect collision → retry generation → after N attempts return
 ## 13. Open questions (track here)
 
 - `Row` typed vs `map[string]any` — start with map, add typed fast-path later.
-- camel migration YAML exact schema — pull real example from the camel project before writing `LoadCamel`.
+- ~~camel migration YAML exact schema~~ — resolved: `LoadCamel` reads the compact
+  camel spec (§4c), a first-class faker format, not a DB-migration file.
+- `regexp` directive — parsed but not yet enforced (needs a regex-driven string
+  generator); Phase 5 candidate.
 - Locale data sourcing — curate per provider; en first, others fall back until populated.
+- Provider hot-path plan (§6 "compiled plan") — currently resolved per call;
+  pre-resolution/caching is a Phase 5+ perf optimization.

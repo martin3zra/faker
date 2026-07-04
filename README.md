@@ -4,10 +4,10 @@ A modern fake-data library for Go 1.25+ — generic-first, concurrency-safe,
 deterministic, and extensible. Not a port of PHP Faker: this is what Faker would
 look like if designed today for idiomatic Go.
 
-> **Status: Phase 3.** Struct generation (`Struct`/`Slice`/`Map`/`Fill`),
-> cached reflection metadata, the `fake:` tag parser, and YAML-driven generation
-> are in place on top of the Phase 1–2 core. Uniqueness and the full constraint
-> set land in Phase 4. See [DESIGN.md](DESIGN.md) for the full plan.
+> **Status: Phase 4.** Struct generation, cached reflection, the `fake:` tag
+> parser, two YAML front-ends, a uniqueness engine, and `len` enforcement are in
+> place. Domain providers and the CLI land in Phases 5–6. See
+> [DESIGN.md](DESIGN.md) for the full plan.
 
 ## Install
 
@@ -91,8 +91,37 @@ fields:
     values: [active, pending]
 ```
 
-Both the struct tags and the YAML normalize to the same internal `Schema`, so
-the generation engine never knows which front-end produced it.
+Or the compact **camel** form (`LoadCamel`) — `field: <type/provider> <directives>`:
+
+```yaml
+model: customer
+count: 100
+props:
+  - id: int between:1,1000000 unique
+  - name: string unique
+  - email: email unique
+  - age: int between:18,25
+  - status: oneof:active,pending
+  - middle: name nullable:30
+```
+
+All three front-ends (struct tags, verbose YAML, compact camel) normalize to the
+same internal `Schema`, so the generation engine never knows which produced it.
+
+### Uniqueness
+
+`unique` retries generation until the value is fresh, per field, failing with
+`ErrUniqueExhausted` rather than looping forever:
+
+```go
+type User struct {
+    ID    int    `fake:"between=1,1000000,unique"`
+    Email string `fake:"email,unique"`
+}
+users, err := faker.Slice[User](g, 10_000) // all IDs and emails distinct
+```
+
+Share one scope across generators with `faker.WithUnique(tracker)`.
 
 ## Pluggable sinks
 

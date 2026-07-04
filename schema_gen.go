@@ -1,11 +1,13 @@
 package faker
 
 import (
+	"errors"
 	"fmt"
 	"io"
 
 	"github.com/martin3zra/faker/random"
 	"github.com/martin3zra/faker/tags"
+	"github.com/martin3zra/faker/unique"
 	yaml "gopkg.in/yaml.v3"
 )
 
@@ -118,7 +120,7 @@ func (g *Generator) GenerateInto(s Schema, dst Sink) error {
 func (g *Generator) row(s Schema) (Row, error) {
 	row := make(Row, len(s.Fields))
 	for _, f := range s.Fields {
-		v, err := g.nativeValue(specTag(f))
+		v, err := g.nativeField(specTag(f), f.Name)
 		if err != nil {
 			return nil, &FieldError{Field: f.Name, Err: err}
 		}
@@ -127,8 +129,27 @@ func (g *Generator) row(s Schema) (Row, error) {
 	return row, nil
 }
 
+// nativeField wraps nativeValue with unique-retry keyed by the field name.
+func (g *Generator) nativeField(tag tags.Tag, scope string) (any, error) {
+	if !tag.Unique || g.uniq == nil {
+		return g.nativeValue(tag)
+	}
+	base := tag
+	base.Unique = false
+	v, err := g.uniq.Retry(scope, func() (any, error) { return g.nativeValue(base) })
+	if err != nil {
+		if errors.Is(err, unique.ErrExhausted) {
+			return nil, ErrUniqueExhausted
+		}
+		return nil, err
+	}
+	return v, nil
+}
+
 // nativeValue produces a value for a schema field. Unlike fill it has no Go
-// target type: the value is the provider's native output (string/number/bool).
+// target type: the value is the provider's native output. Type-name providers
+// (string/int/float/bool) yield the corresponding primitive; any other provider
+// name is resolved through the registry.
 func (g *Generator) nativeValue(tag tags.Tag) (any, error) {
 	if tag.Nullable >= 0 && random.IntRange(g.src, 1, 100) <= tag.Nullable {
 		return nil, nil
@@ -139,22 +160,35 @@ func (g *Generator) nativeValue(tag tags.Tag) (any, error) {
 	if tag.DefaultSet && tag.Provider == "" {
 		return tag.Default, nil
 	}
-	if tag.Provider != "" && tag.Provider != "int" && tag.Provider != "float" {
-		return g.Value(tag.Provider)
-	}
-	if tag.Between != nil {
-		if tag.Provider == "float" {
+	switch tag.Provider {
+	case "int":
+		return g.intFromTag(tag), nil
+	case "float":
+		if tag.Between != nil {
 			return g.floatFromTag(tag), nil
 		}
-		return g.intFromTag(tag), nil
-	}
-	if tag.Provider == "float" {
 		return g.Float64(), nil
+	case "bool":
+		return g.Bool(), nil
+	case "string":
+		return applyLen(g.str("word"), tag.Len), nil
+	case "":
+		if tag.Between != nil {
+			return g.intFromTag(tag), nil
+		}
+		return applyLen(g.str("word"), tag.Len), nil
+	default:
+		val, err := g.Value(tag.Provider)
+		if err != nil {
+			return nil, err
+		}
+		if tag.Len > 0 {
+			if s, ok := val.(string); ok {
+				val = applyLen(s, tag.Len)
+			}
+		}
+		return val, nil
 	}
-	if tag.Provider == "int" {
-		return g.intFromTag(tag), nil
-	}
-	return g.str("word"), nil
 }
 
 // specTag converts a FieldSpec's directive map into a normalized tags.Tag so
