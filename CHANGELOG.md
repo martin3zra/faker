@@ -7,6 +7,8 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- CI: GitHub Actions workflow — gofmt, go vet, build, staticcheck, govulncheck,
+  race tests with cross-package coverage, and a benchmarks job. CI badge added.
 - Phase 5d relations: `builder.FK(parentKey, childField)` option for `Has`
   (children inherit the parent's key); `faker.Attach` (many-to-many pivot rows
   with attributes); `faker.WithTx` (atomic multi-table seeding over a

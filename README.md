@@ -1,5 +1,7 @@
 # faker
 
+[![CI](https://github.com/martin3zra/faker/actions/workflows/ci.yml/badge.svg)](https://github.com/martin3zra/faker/actions/workflows/ci.yml)
+
 A modern fake-data library for Go 1.25+ — generic-first, concurrency-safe,
 deterministic, and extensible. Not a port of PHP Faker: this is what Faker would
 look like if designed today for idiomatic Go.

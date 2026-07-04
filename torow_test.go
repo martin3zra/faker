@@ -15,9 +15,10 @@ func TestToRowScalarsAndNaming(t *testing.T) {
 		HTTPCode  int
 		Renamed   string `db:"custom_col"`
 		Ignored   string `db:"-"`
-		private   string //nolint:unused
-		Items     []int  // relation -> omitted
-		Nested    struct{ X int }
+		//lint:ignore U1000 present to verify unexported fields are skipped
+		private string
+		Items   []int // relation -> omitted
+		Nested  struct{ X int }
 	}
 	m := Model{ID: 5, FirstName: "Ann", HTTPCode: 200, Renamed: "r", Ignored: "no"}
 	row, err := faker.ToRow(m)
