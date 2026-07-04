@@ -7,6 +7,10 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Phase 6 CLI (`cmd/faker`): `gen` (json/csv/sql output), `struct` (emit a Go
+  struct from a spec), and `builder` (emit a typed fluent builder — the exact
+  `NewInvoice(g).Paid().Amount(300).Build()` syntax — plus the struct).
+- `CSVSink` and `SQLDumpSink` (textual INSERT statements) added to the core.
 - Phase 5 domain providers (44 keys total). New: `identifier` (uuid),
   `datetime` (date/datetime/time/unix), `finance` (currency/price/credit_card
   [Luhn-valid]/iban), `commerce` (product/department/barcode/color/hex_color),

@@ -188,8 +188,25 @@ accounts, _ := builder.Emit(
 ```
 
 `ToRow` maps a struct to columns (`db:"col"` tag or snake_case; scalars only —
-relations are persisted separately). A CLI emitting typed method sugar
-(`Customer(g).Active().CreditLimit(1000).Build()`) is Phase 6.
+relations are persisted separately).
+
+## CLI
+
+`cmd/faker` generates data and code from a compact camel spec:
+
+```bash
+faker gen     -f spec.yaml -n 100 -format json|csv|sql -table invoices
+faker struct  -f spec.yaml -pkg models      # emit a Go struct
+faker builder -f spec.yaml -pkg models      # emit a typed fluent builder + struct
+```
+
+The `builder` command produces the exact typed-method syntax — codegen sugar
+over the runtime `builder` package:
+
+```go
+inv := models.NewInvoice(g).Paid().Amount(300).Build()
+many, _ := models.NewInvoice(g).Overdue().Count(3).Many()
+```
 
 ## Pluggable sinks
 

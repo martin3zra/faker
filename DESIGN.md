@@ -354,8 +354,8 @@ Detect collision → retry generation → after N attempts return
 - **Phase 2** ✅ — provider registry, primitive providers, locale loader, tests.
 - **Phase 3** ✅ — struct generation, metadata cache, reflection engine, tags, recursive `Fill`, shared-parser `Schema` + YAML fake-spec, benchmarks.
 - **Phase 4** ✅ — unique engine, constraint enforcement (`len`), custom providers/types, compact camel loader (`LoadCamel`), tests.
-- **Phase 5** — domain providers (finance, internet, commerce, vehicles, food, ...), tests.
-- **Phase 6** — CLI: yaml → json/csv/sql/structs; `PlaySQLSink` adapter.
+- **Phase 5** ✅ — domain providers (finance, commerce, company, content, datetime, identifier), builder package (traits/states/relations/persistence), tests.
+- **Phase 6** ✅ — CLI `cmd/faker`: `gen` (json/csv/sql), `struct`, `builder` (typed codegen). `PlaySQLSink` adapter remains a future nested module.
 
 ---
 
