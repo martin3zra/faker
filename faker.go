@@ -13,9 +13,16 @@ package faker
 import (
 	"fmt"
 	"sync"
+	"time"
 
 	"github.com/martin3zra/faker/locales"
 	"github.com/martin3zra/faker/providers/address"
+	"github.com/martin3zra/faker/providers/commerce"
+	"github.com/martin3zra/faker/providers/company"
+	"github.com/martin3zra/faker/providers/content"
+	"github.com/martin3zra/faker/providers/datetime"
+	"github.com/martin3zra/faker/providers/finance"
+	"github.com/martin3zra/faker/providers/identifier"
 	"github.com/martin3zra/faker/providers/internet"
 	"github.com/martin3zra/faker/providers/lorem"
 	"github.com/martin3zra/faker/providers/person"
@@ -101,13 +108,64 @@ func (g *Generator) str(key string) string {
 func (g *Generator) Name() string      { return g.str("name") }
 func (g *Generator) FirstName() string { return g.str("first_name") }
 func (g *Generator) LastName() string  { return g.str("last_name") }
+func (g *Generator) Phone() string     { return g.str("phone") }
 
 // Internet.
-func (g *Generator) Email() string    { return g.str("email") }
-func (g *Generator) Username() string { return g.str("username") }
-func (g *Generator) URL() string      { return g.str("url") }
-func (g *Generator) Domain() string   { return g.str("domain") }
-func (g *Generator) IPv4() string     { return g.str("ipv4") }
+func (g *Generator) Email() string     { return g.str("email") }
+func (g *Generator) Username() string  { return g.str("username") }
+func (g *Generator) URL() string       { return g.str("url") }
+func (g *Generator) Domain() string    { return g.str("domain") }
+func (g *Generator) IPv4() string      { return g.str("ipv4") }
+func (g *Generator) IPv6() string      { return g.str("ipv6") }
+func (g *Generator) MAC() string       { return g.str("mac") }
+func (g *Generator) Password() string  { return g.str("password") }
+func (g *Generator) UserAgent() string { return g.str("user_agent") }
+
+// Identifiers.
+func (g *Generator) UUID() string { return g.str("uuid") }
+
+// Finance.
+func (g *Generator) Currency() string   { return g.str("currency") }
+func (g *Generator) CreditCard() string { return g.str("credit_card") }
+func (g *Generator) IBAN() string       { return g.str("iban") }
+
+// Price returns a two-decimal price value.
+func (g *Generator) Price() float64 {
+	v, err := g.Value("price")
+	if err != nil {
+		panic(err)
+	}
+	return v.(float64)
+}
+
+// Commerce.
+func (g *Generator) Product() string    { return g.str("product") }
+func (g *Generator) Department() string { return g.str("department") }
+func (g *Generator) Barcode() string    { return g.str("barcode") }
+func (g *Generator) Color() string      { return g.str("color") }
+func (g *Generator) HexColor() string   { return g.str("hex_color") }
+
+// Company.
+func (g *Generator) Company() string     { return g.str("company") }
+func (g *Generator) JobTitle() string    { return g.str("job_title") }
+func (g *Generator) CatchPhrase() string { return g.str("catch_phrase") }
+
+// Content.
+func (g *Generator) Animal() string  { return g.str("animal") }
+func (g *Generator) Food() string    { return g.str("food") }
+func (g *Generator) Vehicle() string { return g.str("vehicle") }
+func (g *Generator) Sport() string   { return g.str("sport") }
+func (g *Generator) Book() string    { return g.str("book") }
+func (g *Generator) Movie() string   { return g.str("movie") }
+
+// Date returns a time.Time within roughly the last decade.
+func (g *Generator) Date() time.Time {
+	v, err := g.Value("datetime")
+	if err != nil {
+		panic(err)
+	}
+	return v.(time.Time)
+}
 
 // Address.
 func (g *Generator) City() string    { return g.str("city") }
@@ -149,6 +207,12 @@ func defaultRegistry() *registry.Registry {
 		defaultReg.Register(internet.Provider{})
 		defaultReg.Register(address.Provider{})
 		defaultReg.Register(lorem.Provider{})
+		defaultReg.Register(identifier.Provider{})
+		defaultReg.Register(datetime.Provider{})
+		defaultReg.Register(finance.Provider{})
+		defaultReg.Register(commerce.Provider{})
+		defaultReg.Register(company.Provider{})
+		defaultReg.Register(content.Provider{})
 	})
 	return defaultReg
 }

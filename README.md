@@ -23,6 +23,11 @@ g := faker.New(faker.WithSeed(42))
 g.Name()          // "Olivia Martinez"
 g.Email()         // "olivia.martinez42@example.com"
 g.City()          // "Riverside"
+g.UUID()          // "3f2504e0-4f89-41d3-9a0c-0305e82c3301"
+g.CreditCard()    // "4539...": 16 digits, Luhn-valid
+g.Company()       // "Globex LLC"
+g.Price()         // 42.99
+g.Date()          // time.Time within the last decade
 g.Sentence()      // "Lorem ipsum dolor sit amet consectetur."
 
 g.Int()           // deterministic under the seed

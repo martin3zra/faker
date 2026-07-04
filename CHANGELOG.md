@@ -7,6 +7,13 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Phase 5 domain providers (44 keys total). New: `identifier` (uuid),
+  `datetime` (date/datetime/time/unix), `finance` (currency/price/credit_card
+  [Luhn-valid]/iban), `commerce` (product/department/barcode/color/hex_color),
+  `company` (company/job_title/catch_phrase), `content`
+  (animal/food/vehicle/sport/book/movie). `internet` gains ipv6/mac/password/
+  user_agent; `person` gains phone. Typed accessors for all (`UUID`, `Price`,
+  `CreditCard`, `Color`, `Company`, `Date`, ...). `random.Bytes`/`random.Digits`.
 - Phase 5c: persistence. `faker.ToRow` (struct→Row: `db` tag or snake_case,
   scalars only, relations omitted), `faker.SQLSink` (INSERT via a stdlib
   `Execer` — `*sql.DB`/`*sql.Tx` — with Question/Dollar/At dialects, no driver

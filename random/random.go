@@ -59,6 +59,27 @@ func Float64(s Source) float64 {
 	return float64(s.Uint64()>>11) / (1 << 53)
 }
 
+// Bytes returns n random bytes drawn from s.
+func Bytes(s Source, n int) []byte {
+	b := make([]byte, n)
+	for i := 0; i < n; i += 8 {
+		v := s.Uint64()
+		for j := 0; j < 8 && i+j < n; j++ {
+			b[i+j] = byte(v >> (8 * j))
+		}
+	}
+	return b
+}
+
+// Digits returns a string of n random decimal digits.
+func Digits(s Source, n int) string {
+	b := make([]byte, n)
+	for i := range b {
+		b[i] = byte('0' + Intn(s, 10))
+	}
+	return string(b)
+}
+
 // Pick returns a uniformly chosen element of xs. It panics if xs is empty.
 func Pick[T any](s Source, xs []T) T {
 	if len(xs) == 0 {

@@ -7,5 +7,17 @@
   "company_suffix": ["Inc", "LLC", "Group", "Holdings", "Partners", "Labs", "Systems", "Solutions"],
   "domain_tld": ["com", "net", "org", "io", "co"],
   "email_domain": ["example.com", "mail.com", "test.org", "demo.net"],
-  "lorem_word": ["lorem", "ipsum", "dolor", "sit", "amet", "consectetur", "adipiscing", "elit", "sed", "do", "eiusmod", "tempor", "incididunt", "ut", "labore", "et", "dolore", "magna", "aliqua", "enim", "minim", "veniam", "quis", "nostrud", "exercitation"]
+  "lorem_word": ["lorem", "ipsum", "dolor", "sit", "amet", "consectetur", "adipiscing", "elit", "sed", "do", "eiusmod", "tempor", "incididunt", "ut", "labore", "et", "dolore", "magna", "aliqua", "enim", "minim", "veniam", "quis", "nostrud", "exercitation"],
+  "currency_code": ["USD", "EUR", "GBP", "JPY", "CAD", "AUD", "CHF", "CNY", "MXN", "BRL"],
+  "product": ["Widget", "Gadget", "Gizmo", "Sprocket", "Cog", "Bolt", "Panel", "Module", "Adapter", "Bracket", "Sensor", "Valve", "Cable", "Frame", "Casing"],
+  "department": ["Books", "Movies", "Music", "Games", "Electronics", "Computers", "Home", "Garden", "Tools", "Grocery", "Beauty", "Toys", "Kids", "Baby", "Clothing", "Shoes", "Jewelry", "Sports", "Outdoors", "Automotive"],
+  "company_name": ["Acme", "Globex", "Initech", "Umbrella", "Hooli", "Vandelay", "Stark", "Wayne", "Wonka", "Cyberdyne", "Soylent", "Massive", "Nakatomi", "Tyrell", "Aperture"],
+  "job_title": ["Engineer", "Manager", "Analyst", "Designer", "Developer", "Consultant", "Coordinator", "Director", "Specialist", "Administrator", "Architect", "Technician", "Strategist", "Officer", "Supervisor"],
+  "color_name": ["Red", "Green", "Blue", "Yellow", "Orange", "Purple", "Pink", "Brown", "Black", "White", "Gray", "Cyan", "Magenta", "Teal", "Maroon", "Navy", "Olive", "Lime"],
+  "animal": ["Dog", "Cat", "Elephant", "Tiger", "Lion", "Bear", "Wolf", "Fox", "Rabbit", "Horse", "Eagle", "Shark", "Dolphin", "Whale", "Owl", "Falcon", "Panda", "Koala", "Otter", "Lynx"],
+  "food": ["Pizza", "Burger", "Sushi", "Pasta", "Tacos", "Salad", "Soup", "Steak", "Curry", "Sandwich", "Noodles", "Rice", "Dumplings", "Pancakes", "Waffles"],
+  "vehicle": ["Sedan", "Coupe", "SUV", "Truck", "Van", "Convertible", "Hatchback", "Wagon", "Pickup", "Minivan", "Roadster", "Crossover"],
+  "sport": ["Soccer", "Basketball", "Baseball", "Tennis", "Golf", "Hockey", "Cricket", "Rugby", "Volleyball", "Boxing", "Cycling", "Swimming"],
+  "book_title": ["The Silent Sea", "Crimson Dawn", "Echoes of Time", "The Last Ember", "Winter's Edge", "Hollow Kings", "Paper Moons", "The Glass Garden", "Iron Roots", "Fading Light"],
+  "movie_title": ["Neon Nights", "The Long Fall", "Broken Compass", "Midnight Run", "Silent Harbor", "The Final Hour", "Ashes and Steel", "Distant Shores", "The Turning", "Wildfire"]
 }
