@@ -7,6 +7,13 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Phase 5b: schema→struct bridge `Generator.FillSchema` — overlays YAML field
+  directives onto a typed struct (case-insensitive field match); `FromSchema`
+  now honors field specs, not just states.
+- builder relations: `Has(parent, field, sub, n)` (has-many) and
+  `For(f, field, parent)` (belongs-to / recycle). Relations run last, per parent.
+
+### Added
 - Phase 5a: `builder` package — fluent, type-safe test-data factories.
   `Factory[T]` with `With` (Go traits), `DefineState`/`State` (named states),
   `Set` (overrides), `Count`/`One`/`Many`/`Build`. `Trait[T] = func(*T)`.

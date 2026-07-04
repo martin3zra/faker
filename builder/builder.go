@@ -21,6 +21,7 @@ package builder
 import (
 	"fmt"
 	"reflect"
+	"strings"
 
 	"github.com/martin3zra/faker"
 )
@@ -32,11 +33,13 @@ type Trait[T any] func(*T)
 // Factory builds values of type T. It is not safe for concurrent use; create
 // one per goroutine (the underlying Generator may be shared).
 type Factory[T any] struct {
-	g      *faker.Generator
-	states map[string]Trait[T]
-	stack  []Trait[T]
-	n      int
-	err    error
+	g         *faker.Generator
+	states    map[string]Trait[T]
+	stack     []Trait[T]
+	relations []func(*T) error
+	schema    *faker.Schema
+	n         int
+	err       error
 }
 
 // New returns a Factory that draws base values from g.
@@ -97,8 +100,21 @@ func (f *Factory[T]) One() (T, error) {
 	if err != nil {
 		return zero, err
 	}
+	// Overlay YAML field directives (they win over struct-tag defaults).
+	if f.schema != nil {
+		if err := f.g.FillSchema(&v, *f.schema); err != nil {
+			return zero, err
+		}
+	}
+	// Traits and states.
 	for _, t := range f.stack {
 		t(&v)
+	}
+	// Relations run last, on the fully-shaped parent.
+	for _, rel := range f.relations {
+		if err := rel(&v); err != nil {
+			return zero, err
+		}
 	}
 	return v, nil
 }
@@ -146,11 +162,65 @@ func FromSchema[T any](g *faker.Generator, schema faker.Schema, statusField ...s
 		field = statusField[0]
 	}
 	f := New[T](g)
+	sc := schema
+	f.schema = &sc // overlay field directives onto the typed struct
 	for _, name := range schema.States {
 		state := name // capture
 		f.DefineState(state, func(v *T) { setStringField(v, field, state) })
 	}
 	return f
+}
+
+// Has attaches a has-many relation: it generates n children from sub and assigns
+// the resulting slice to the parent's named field (matched case-insensitively).
+// The field must be a slice whose element type is C.
+//
+// Because Go methods cannot take extra type parameters, Has is a free function:
+//
+//	builder.Has(invoice, "Items", itemFactory, 5)
+func Has[T, C any](parent *Factory[T], field string, sub *Factory[C], n int) *Factory[T] {
+	parent.relations = append(parent.relations, func(pv *T) error {
+		kids, err := sub.Count(n).Many()
+		if err != nil {
+			return fmt.Errorf("builder: relation %q: %w", field, err)
+		}
+		return setField(pv, field, kids)
+	})
+	return parent
+}
+
+// For sets a belongs-to relation by assigning a fixed parent value to the named
+// field of every generated T. This mirrors Laravel's recycle: the same related
+// instance is reused across all generated values.
+//
+//	builder.For(seller, "Company", company)
+func For[T, P any](f *Factory[T], field string, parent P) *Factory[T] {
+	f.relations = append(f.relations, func(v *T) error {
+		return setField(v, field, parent)
+	})
+	return f
+}
+
+// setField assigns val to the named (case-insensitive) field of *T, converting
+// when necessary.
+func setField[T any](pv *T, name string, val any) error {
+	rv := reflect.ValueOf(pv).Elem()
+	fv := rv.FieldByNameFunc(func(n string) bool { return strings.EqualFold(n, name) })
+	if !fv.IsValid() {
+		return fmt.Errorf("builder: no field %q on %T", name, *pv)
+	}
+	if !fv.CanSet() {
+		return fmt.Errorf("builder: field %q is not settable", name)
+	}
+	vv := reflect.ValueOf(val)
+	if !vv.Type().AssignableTo(fv.Type()) {
+		if !vv.Type().ConvertibleTo(fv.Type()) {
+			return fmt.Errorf("builder: cannot assign %s to field %q (%s)", vv.Type(), name, fv.Type())
+		}
+		vv = vv.Convert(fv.Type())
+	}
+	fv.Set(vv)
+	return nil
 }
 
 func setStringField[T any](v *T, field, val string) {

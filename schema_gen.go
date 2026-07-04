@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"reflect"
+	"strings"
 
 	"github.com/martin3zra/faker/random"
 	"github.com/martin3zra/faker/tags"
@@ -115,6 +117,41 @@ func (g *Generator) GenerateInto(s Schema, dst Sink) error {
 		return err
 	}
 	return genErr
+}
+
+// FillSchema overlays a Schema's field directives onto the struct pointed to by
+// ptr, matching schema field names to struct field names case-insensitively.
+// Fields not present in the schema are left untouched, so the common pattern is
+// to generate a base value from struct tags first, then overlay YAML directives
+// (which win). ptr must be a non-nil pointer to a struct.
+func (g *Generator) FillSchema(ptr any, s Schema) error {
+	rv := reflect.ValueOf(ptr)
+	if rv.Kind() != reflect.Ptr || rv.IsNil() {
+		return fmt.Errorf("faker: FillSchema requires a non-nil pointer, got %T", ptr)
+	}
+	ev := rv.Elem()
+	if ev.Kind() != reflect.Struct {
+		return fmt.Errorf("faker: FillSchema requires a pointer to a struct, got %s", ev.Kind())
+	}
+	for _, fs := range s.Fields {
+		name := fs.Name
+		fv := ev.FieldByNameFunc(func(n string) bool { return strings.EqualFold(n, name) })
+		if !fv.IsValid() || !fv.CanSet() {
+			continue
+		}
+		val, err := g.nativeField(specTag(fs), fs.Name)
+		if err != nil {
+			return &FieldError{Field: fs.Name, Err: err}
+		}
+		if val == nil {
+			fv.SetZero()
+			continue
+		}
+		if err := setAny(fv, val); err != nil {
+			return &FieldError{Field: fs.Name, Err: err}
+		}
+	}
+	return nil
 }
 
 func (g *Generator) row(s Schema) (Row, error) {

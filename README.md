@@ -155,9 +155,23 @@ schema, _ := faker.LoadCamel(f)
 inv := builder.FromSchema[Invoice](g, schema).State("paid").Build()
 ```
 
-Relations (`Has`, `recycle`) and persistence (`Create`) are on the roadmap
-(Phases 5b–5c). A CLI that emits typed method sugar
-(`Customer(g).Active().CreditLimit(1000).Build()`) is planned for Phase 6.
+Relations — has-many (`Has`) and belongs-to / recycle (`For`), free functions
+because Go methods cannot add type parameters:
+
+```go
+company := builder.New[Company](g).Build()
+
+orders, _ := builder.Has(
+    builder.For(builder.New[Order](g), "Company", company), // recycle one company
+    "Items", builder.New[Item](g), 3,                       // 3 items each
+).Count(10).Many()
+```
+
+`FromSchema` also overlays the spec's field directives onto the struct (YAML
+wins over struct-tag defaults; states win over both).
+
+Persistence (`Create` via a `Sink`/playsql) is Phase 5c. A CLI emitting typed
+method sugar (`Customer(g).Active().CreditLimit(1000).Build()`) is Phase 6.
 
 ## Pluggable sinks
 
