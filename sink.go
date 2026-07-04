@@ -17,6 +17,22 @@ type Sink interface {
 	Close() error
 }
 
+// IDWriter is an optional Sink capability: sinks that know the
+// database-assigned identifier of the row most recently written (e.g. an
+// autoincrement primary key) implement it. builder.Emit uses it, when asked,
+// to write that id back onto the built value before dependent relations are
+// wired — the id doesn't exist until the row is actually persisted.
+//
+// SQLSink implements this for drivers that populate sql.Result.LastInsertId
+// (SQLite, MySQL). Postgres drivers generally don't support LastInsertId;
+// that path needs RETURNING support, not yet implemented.
+type IDWriter interface {
+	Sink
+	// LastInsertID reports the id from the most recent Write. Its meaning is
+	// only defined immediately after a successful Write.
+	LastInsertID() (int64, error)
+}
+
 // MemorySink collects rows into dst. Useful for tests and in-process use.
 func MemorySink(dst *Rows) Sink { return &memorySink{dst: dst} }
 

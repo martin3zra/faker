@@ -57,6 +57,8 @@ type sqlSink struct {
 	table   string
 	ctx     context.Context
 	dialect Dialect
+	lastID  int64
+	lastErr error
 }
 
 func (s *sqlSink) Open(Schema) error {
@@ -88,9 +90,17 @@ func (s *sqlSink) Write(row Row) error {
 
 	query := fmt.Sprintf("INSERT INTO %s (%s) VALUES (%s)",
 		s.table, strings.Join(cols, ", "), strings.Join(placeholders, ", "))
-	_, err := s.exec.ExecContext(s.ctx, query, args...)
-	return err
+	result, err := s.exec.ExecContext(s.ctx, query, args...)
+	if err != nil {
+		return err
+	}
+	s.lastID, s.lastErr = result.LastInsertId()
+	return nil
 }
+
+// LastInsertID reports the id assigned by the most recent Write. See
+// IDWriter for which drivers populate it.
+func (s *sqlSink) LastInsertID() (int64, error) { return s.lastID, s.lastErr }
 
 func (s *sqlSink) Close() error { return nil }
 

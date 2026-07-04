@@ -68,6 +68,68 @@ func TestEmitToMemorySink(t *testing.T) {
 	}
 }
 
+// idExec returns an incrementing LastInsertId per call, standing in for an
+// autoincrement driver (SQLite, MySQL).
+type idExec struct{ next int64 }
+
+func (e *idExec) ExecContext(context.Context, string, ...any) (sql.Result, error) {
+	e.next++
+	return idResult{id: e.next}, nil
+}
+
+type idResult struct{ id int64 }
+
+func (r idResult) LastInsertId() (int64, error) { return r.id, nil }
+func (r idResult) RowsAffected() (int64, error) { return 1, nil }
+
+type Widget struct {
+	ID   int    `fake:"-"`
+	Name string `fake:"name"`
+}
+
+func TestEmitWritesBackAutoincrementID(t *testing.T) {
+	g := faker.New(faker.WithSeed(1))
+	exec := &idExec{}
+
+	widgets, err := builder.Emit(builder.New[Widget](g).Count(3), faker.SQLSink(exec, "widgets"), "ID")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, w := range widgets {
+		want := i + 1
+		if w.ID != want {
+			t.Fatalf("widget %d: want ID=%d, got %d", i, want, w.ID)
+		}
+	}
+}
+
+func TestEmitPKFieldRequiresIDWriter(t *testing.T) {
+	g := faker.New(faker.WithSeed(1))
+	var rows faker.Rows
+
+	_, err := builder.Emit(builder.New[Widget](g).Count(1), faker.MemorySink(&rows), "ID")
+	if err == nil {
+		t.Fatal("want error: MemorySink does not implement faker.IDWriter")
+	}
+}
+
+func TestEmitWithoutPKFieldLeavesIDUntouched(t *testing.T) {
+	g := faker.New(faker.WithSeed(1))
+	exec := &idExec{}
+
+	widgets, err := builder.Emit(builder.New[Widget](g).Count(2), faker.SQLSink(exec, "widgets"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Widget.ID is `fake:"-"` (zero value); no pkField means Emit never
+	// touches it, even though the sink could supply an id.
+	for _, w := range widgets {
+		if w.ID != 0 {
+			t.Fatalf("want ID untouched (0), got %d", w.ID)
+		}
+	}
+}
+
 func TestEmitPropagatesSinkError(t *testing.T) {
 	g := faker.New(faker.WithSeed(1))
 	rec := &recExec{err: errors.New("boom")}

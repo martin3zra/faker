@@ -87,6 +87,47 @@ func TestSQLSinkExecError(t *testing.T) {
 	}
 }
 
+// idExec returns an incrementing LastInsertId per call, standing in for an
+// autoincrement driver (SQLite, MySQL).
+type idExec struct{ next int64 }
+
+func (e *idExec) ExecContext(context.Context, string, ...any) (sql.Result, error) {
+	e.next++
+	return idResult{id: e.next}, nil
+}
+
+type idResult struct{ id int64 }
+
+func (r idResult) LastInsertId() (int64, error) { return r.id, nil }
+func (r idResult) RowsAffected() (int64, error) { return 1, nil }
+
+func TestSQLSinkImplementsIDWriter(t *testing.T) {
+	exec := &idExec{}
+	sink := faker.SQLSink(exec, "t")
+
+	iw, ok := sink.(faker.IDWriter)
+	if !ok {
+		t.Fatal("SQLSink should implement faker.IDWriter")
+	}
+	if err := sink.Open(faker.Schema{}); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := sink.Write(faker.Row{"a": 1}); err != nil {
+		t.Fatal(err)
+	}
+	if id, err := iw.LastInsertID(); err != nil || id != 1 {
+		t.Fatalf("want id=1, got id=%d err=%v", id, err)
+	}
+
+	if err := sink.Write(faker.Row{"a": 2}); err != nil {
+		t.Fatal(err)
+	}
+	if id, err := iw.LastInsertID(); err != nil || id != 2 {
+		t.Fatalf("want id=2 after second write, got id=%d err=%v", id, err)
+	}
+}
+
 func TestSQLSinkEmptyRowSkipped(t *testing.T) {
 	rec := &recExec{}
 	s := faker.SQLSink(rec, "t")

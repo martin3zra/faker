@@ -28,6 +28,16 @@ type InvoiceLine struct {
 	UnitPrice float64 `fake:"price"            db:"unit_price"`
 }
 
+// LineItem's ID is genuinely autoincrement: `db:"-"` keeps it out of the
+// INSERT entirely, so SQLite assigns it. There's no way to know that value
+// until after the row is persisted.
+type LineItem struct {
+	ID        int     `fake:"-"            db:"-"`
+	InvoiceID int     `fake:"-"            db:"invoice_id"`
+	SKU       string  `fake:"-"            db:"sku"`
+	Qty       float64 `fake:"between=1,10" db:"qty"`
+}
+
 func openDB(t *testing.T) *sql.DB {
 	t.Helper()
 	db, err := sql.Open("sqlite", ":memory:")
@@ -52,6 +62,12 @@ func openDB(t *testing.T) *sql.DB {
 			invoice_id INTEGER,
 			tag_id INTEGER,
 			added_by TEXT
+		);
+		CREATE TABLE line_items (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			invoice_id INTEGER,
+			sku TEXT,
+			qty REAL
 		);`
 	if _, err := db.Exec(schema); err != nil {
 		t.Fatal(err)
@@ -126,6 +142,43 @@ func TestEmitToSQLite(t *testing.T) {
 	}
 	if invoiceCount != 1 || lineCount != 3 {
 		t.Fatalf("want 1 invoice / 3 lines in DB, got %d/%d", invoiceCount, lineCount)
+	}
+}
+
+// --- 3b. Autoincrement primary key: written back via Emit's pkField ---
+
+func TestEmitWritesBackAutoincrementPK(t *testing.T) {
+	db := openDB(t)
+	g := faker.New(faker.WithSeed(3))
+
+	invoices, err := builder.Emit(builder.New[Invoice](g).Count(1), faker.SQLSink(db, "invoices"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	inv := invoices[0]
+
+	// LineItem.ID is `db:"-"`, so SQLite (not faker) assigns it. Passing
+	// "ID" tells Emit to read it back via IDWriter after each insert.
+	items, err := builder.Emit(
+		builder.For(builder.New[LineItem](g), "InvoiceID", inv.ID).Count(3),
+		faker.SQLSink(db, "line_items"),
+		"ID",
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, item := range items {
+		if item.ID == 0 {
+			t.Fatalf("item %d: want a real autoincrement id, got 0", i)
+		}
+	}
+	if items[0].ID == items[1].ID || items[1].ID == items[2].ID {
+		t.Fatalf("want distinct autoincrement ids, got %d/%d/%d", items[0].ID, items[1].ID, items[2].ID)
+	}
+
+	var dbID int
+	if err := db.QueryRow("SELECT id FROM line_items WHERE id = ?", items[0].ID).Scan(&dbID); err != nil {
+		t.Fatalf("id %d written back by Emit doesn't exist in the DB: %v", items[0].ID, err)
 	}
 }
 

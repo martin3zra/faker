@@ -215,6 +215,33 @@ accounts, _ := builder.Emit(
 `ToRow` maps a struct to columns (`db:"col"` tag or snake_case; scalars only —
 relations are persisted separately).
 
+### Autoincrement primary keys
+
+When a table assigns its own id (`INTEGER PRIMARY KEY AUTOINCREMENT`, MySQL
+`AUTO_INCREMENT`), the real value doesn't exist until the row is inserted.
+Skip the column with `db:"-"` and pass the field name to `Emit`; it reads the
+id back through `IDWriter` (which `SQLSink` implements for drivers that
+populate `sql.Result.LastInsertId` — SQLite, MySQL) and writes it onto the
+built value before any dependent relation uses it:
+
+```go
+type LineItem struct {
+    ID        int `fake:"-" db:"-"` // DB-assigned; kept out of the INSERT
+    InvoiceID int `fake:"-" db:"invoice_id"`
+}
+
+items, err := builder.Emit(
+    builder.For(builder.New[LineItem](g), "InvoiceID", invoice.ID).Count(3),
+    faker.SQLSink(db, "line_items"),
+    "ID", // write the real autoincrement id back onto this field
+)
+```
+
+Omit the field name and `Emit` behaves exactly as before — the struct's own
+value is left untouched. Postgres drivers don't populate `LastInsertId`;
+`RETURNING`-based support is planned but not yet implemented, so this only
+works against SQLite/MySQL-style drivers today.
+
 ## Use cases
 
 Two runnable example modules cover realistic scenarios end to end:
@@ -224,10 +251,10 @@ Two runnable example modules cover realistic scenarios end to end:
   validation-failure cases) built purely with `builder`, no database.
 - [`examples/persist`](examples/persist) — the full DB story against a real
   in-memory SQLite database: `ToRow`, `Emit` + `MemorySink`, `Emit` +
-  `SQLSink`, FK wiring via `For`, and an atomic `WithTx` + `Attach` pivot
-  seed (including rollback on error). It's its own Go module (own
-  `go.mod`) so the SQLite driver never becomes a dependency of the core
-  `faker` module.
+  `SQLSink`, FK wiring via `For`, autoincrement PK write-back, and an atomic
+  `WithTx` + `Attach` pivot seed (including rollback on error). It's its own
+  Go module (own `go.mod`) so the SQLite driver never becomes a dependency of
+  the core `faker` module.
 
 Run either with `go test ./...` from inside the example directory.
 
