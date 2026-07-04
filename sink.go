@@ -23,9 +23,10 @@ type Sink interface {
 // to write that id back onto the built value before dependent relations are
 // wired — the id doesn't exist until the row is actually persisted.
 //
-// SQLSink implements this for drivers that populate sql.Result.LastInsertId
-// (SQLite, MySQL). Postgres drivers generally don't support LastInsertId;
-// that path needs RETURNING support, not yet implemented.
+// SQLSink implements this two ways: by default via sql.Result.LastInsertId
+// (SQLite, MySQL), or via a RETURNING clause when configured with
+// WithReturning (Postgres, SQLite, MariaDB) — the latter needed because most
+// Postgres drivers don't populate LastInsertId at all.
 type IDWriter interface {
 	Sink
 	// LastInsertID reports the id from the most recent Write. Its meaning is

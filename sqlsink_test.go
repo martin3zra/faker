@@ -128,6 +128,16 @@ func TestSQLSinkImplementsIDWriter(t *testing.T) {
 	}
 }
 
+func TestSQLSinkReturningRequiresQueryer(t *testing.T) {
+	// recExec only implements ExecContext, not QueryRowContext — the shape a
+	// Postgres driver's *sql.DB/*sql.Tx would satisfy for WithReturning.
+	rec := &recExec{}
+	s := faker.SQLSink(rec, "t", faker.WithReturning("id"))
+	if err := s.Open(faker.Schema{}); err == nil {
+		t.Fatal("want Open to fail fast: exec does not implement faker.Queryer")
+	}
+}
+
 func TestSQLSinkEmptyRowSkipped(t *testing.T) {
 	rec := &recExec{}
 	s := faker.SQLSink(rec, "t")

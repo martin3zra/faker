@@ -16,6 +16,15 @@ type Execer interface {
 	ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error)
 }
 
+// Queryer is the subset of *sql.DB / *sql.Tx needed for WithReturning.
+// Optional: only required when a SQLSink is configured with WithReturning.
+// Most Postgres drivers don't populate sql.Result.LastInsertId, so getting an
+// inserted id back there means appending a RETURNING clause and reading the
+// row it produces instead of the exec result.
+type Queryer interface {
+	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
+}
+
 // Dialect selects placeholder syntax for generated INSERT statements.
 type Dialect int
 
@@ -41,6 +50,19 @@ func WithContext(ctx context.Context) SQLOption {
 	return func(s *sqlSink) { s.ctx = ctx }
 }
 
+// WithReturning appends `RETURNING column` to each INSERT and reads the
+// resulting value back via QueryRowContext instead of
+// sql.Result.LastInsertId. This is the path Postgres needs (its drivers
+// generally don't populate LastInsertId); SQLite and MariaDB support
+// RETURNING too. The Execer passed to SQLSink must also implement Queryer —
+// *sql.DB and *sql.Tx both do — or Open fails fast.
+//
+//	sink := faker.SQLSink(db, "invoices", faker.WithDialect(faker.Dollar), faker.WithReturning("id"))
+//	invoices, err := builder.Emit(userFactory.Count(10), sink, "ID")
+func WithReturning(column string) SQLOption {
+	return func(s *sqlSink) { s.returning = column }
+}
+
 // SQLSink writes each row as an INSERT into table via exec. Column order is
 // stable (sorted) so statements are deterministic. It performs one INSERT per
 // row; batch this behind a transaction by passing a *sql.Tx as the Execer.
@@ -53,12 +75,13 @@ func SQLSink(exec Execer, table string, opts ...SQLOption) Sink {
 }
 
 type sqlSink struct {
-	exec    Execer
-	table   string
-	ctx     context.Context
-	dialect Dialect
-	lastID  int64
-	lastErr error
+	exec      Execer
+	table     string
+	ctx       context.Context
+	dialect   Dialect
+	returning string
+	lastID    int64
+	lastErr   error
 }
 
 func (s *sqlSink) Open(Schema) error {
@@ -67,6 +90,11 @@ func (s *sqlSink) Open(Schema) error {
 	}
 	if s.table == "" {
 		return fmt.Errorf("faker: SQLSink needs a table name")
+	}
+	if s.returning != "" {
+		if _, ok := s.exec.(Queryer); !ok {
+			return fmt.Errorf("faker: SQLSink: WithReturning(%q) requires an Execer that also implements Queryer (QueryRowContext), got %T", s.returning, s.exec)
+		}
 	}
 	return nil
 }
@@ -90,6 +118,17 @@ func (s *sqlSink) Write(row Row) error {
 
 	query := fmt.Sprintf("INSERT INTO %s (%s) VALUES (%s)",
 		s.table, strings.Join(cols, ", "), strings.Join(placeholders, ", "))
+
+	if s.returning != "" {
+		// Open already verified s.exec implements Queryer.
+		query += " RETURNING " + s.returning
+		if err := s.exec.(Queryer).QueryRowContext(s.ctx, query, args...).Scan(&s.lastID); err != nil {
+			return err
+		}
+		s.lastErr = nil
+		return nil
+	}
+
 	result, err := s.exec.ExecContext(s.ctx, query, args...)
 	if err != nil {
 		return err

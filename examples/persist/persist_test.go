@@ -182,6 +182,50 @@ func TestEmitWritesBackAutoincrementPK(t *testing.T) {
 	}
 }
 
+// --- 3c. Same PK write-back, but via RETURNING instead of LastInsertId ---
+//
+// Most Postgres drivers don't populate sql.Result.LastInsertId at all, so
+// WithReturning is the path that actually works there — combine it with
+// faker.WithDialect(faker.Dollar) against a real Postgres DB. SQLite also
+// supports RETURNING (3.35+), which is what lets this test prove the
+// mechanism without a Postgres server on hand.
+func TestEmitWithReturningClause(t *testing.T) {
+	db := openDB(t)
+	g := faker.New(faker.WithSeed(3))
+
+	invoices, err := builder.Emit(builder.New[Invoice](g).Count(1), faker.SQLSink(db, "invoices"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	inv := invoices[0]
+
+	sink := faker.SQLSink(db, "line_items", faker.WithReturning("id"))
+	items, err := builder.Emit(
+		builder.For(builder.New[LineItem](g), "InvoiceID", inv.ID).Count(3),
+		sink,
+		"ID",
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, item := range items {
+		if item.ID == 0 {
+			t.Fatalf("item %d: want a real id from RETURNING, got 0", i)
+		}
+	}
+	if items[0].ID == items[1].ID || items[1].ID == items[2].ID {
+		t.Fatalf("want distinct ids, got %d/%d/%d", items[0].ID, items[1].ID, items[2].ID)
+	}
+
+	var count int
+	if err := db.QueryRow("SELECT COUNT(*) FROM line_items WHERE invoice_id = ?", inv.ID).Scan(&count); err != nil {
+		t.Fatal(err)
+	}
+	if count != 3 {
+		t.Fatalf("want 3 rows persisted, got %d", count)
+	}
+}
+
 // --- 4. Atomic multi-table seed: WithTx + Attach for a pivot table ---
 
 func TestWithTxAndAttach(t *testing.T) {
