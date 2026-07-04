@@ -7,6 +7,10 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Phase 5d relations: `builder.FK(parentKey, childField)` option for `Has`
+  (children inherit the parent's key); `faker.Attach` (many-to-many pivot rows
+  with attributes); `faker.WithTx` (atomic multi-table seeding over a
+  transaction). Completes Laravel-CompanyFactory-style parity.
 - Phase 6 CLI (`cmd/faker`): `gen` (json/csv/sql output), `struct` (emit a Go
   struct from a spec), and `builder` (emit a typed fluent builder — the exact
   `NewInvoice(g).Paid().Amount(300).Build()` syntax — plus the struct).

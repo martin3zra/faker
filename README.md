@@ -175,6 +175,28 @@ orders, _ := builder.Has(
 `FromSchema` also overlays the spec's field directives onto the struct (YAML
 wins over struct-tag defaults; states win over both).
 
+Full relational seeding — auto-FK, pivot attach, and one atomic transaction:
+
+```go
+company := builder.New[Company](g).Build()
+
+err := faker.WithTx(db, func(tx faker.Execer) error {
+    users, err := builder.Emit(
+        builder.For(builder.New[User](g), "CompanyID", company.ID).Count(3),
+        faker.SQLSink(tx, "users"),
+    )
+    if err != nil {
+        return err
+    }
+    ids := []any{users[0].ID, users[1].ID, users[2].ID}
+    return faker.Attach(tx, "company_user",
+        "company_id", company.ID, "user_id", ids, faker.Row{"role": "supervisor"})
+})
+```
+
+`builder.Has(order, "Items", items, 3, builder.FK("ID", "OrderID"))` sets each
+child's foreign key to the parent's key automatically.
+
 Persist to a real database — `Emit` builds then writes rows to any `Sink`. The
 `SQLSink` uses only stdlib `database/sql`, so it works with any driver (and the
 core never imports an ORM):

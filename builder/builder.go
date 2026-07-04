@@ -171,22 +171,64 @@ func FromSchema[T any](g *faker.Generator, schema faker.Schema, statusField ...s
 	return f
 }
 
+// HasOption configures a Has relation.
+type HasOption func(*hasConfig)
+
+type hasConfig struct {
+	parentKey  string // field on the parent to copy
+	childField string // field on each child to receive it
+}
+
+// FK wires a foreign key: each generated child's childField is set to the value
+// of the parent's parentKey field, mirroring Laravel's automatic relation keys.
+//
+//	builder.Has(order, "Items", items, 3, builder.FK("ID", "OrderID"))
+func FK(parentKey, childField string) HasOption {
+	return func(c *hasConfig) { c.parentKey, c.childField = parentKey, childField }
+}
+
 // Has attaches a has-many relation: it generates n children from sub and assigns
 // the resulting slice to the parent's named field (matched case-insensitively).
-// The field must be a slice whose element type is C.
+// The field must be a slice whose element type is C. With FK, each child also
+// inherits the parent's key.
 //
 // Because Go methods cannot take extra type parameters, Has is a free function:
 //
 //	builder.Has(invoice, "Items", itemFactory, 5)
-func Has[T, C any](parent *Factory[T], field string, sub *Factory[C], n int) *Factory[T] {
+func Has[T, C any](parent *Factory[T], field string, sub *Factory[C], n int, opts ...HasOption) *Factory[T] {
+	var cfg hasConfig
+	for _, o := range opts {
+		o(&cfg)
+	}
 	parent.relations = append(parent.relations, func(pv *T) error {
 		kids, err := sub.Count(n).Many()
 		if err != nil {
 			return fmt.Errorf("builder: relation %q: %w", field, err)
 		}
+		if cfg.childField != "" {
+			key, err := fieldValue(pv, cfg.parentKey)
+			if err != nil {
+				return fmt.Errorf("builder: relation %q FK: %w", field, err)
+			}
+			for i := range kids {
+				if err := setField(&kids[i], cfg.childField, key); err != nil {
+					return fmt.Errorf("builder: relation %q FK: %w", field, err)
+				}
+			}
+		}
 		return setField(pv, field, kids)
 	})
 	return parent
+}
+
+// fieldValue reads the named (case-insensitive) field of *T.
+func fieldValue[T any](pv *T, name string) (any, error) {
+	rv := reflect.ValueOf(pv).Elem()
+	fv := rv.FieldByNameFunc(func(n string) bool { return strings.EqualFold(n, name) })
+	if !fv.IsValid() {
+		return nil, fmt.Errorf("no field %q on %T", name, *pv)
+	}
+	return fv.Interface(), nil
 }
 
 // For sets a belongs-to relation by assigning a fixed parent value to the named
