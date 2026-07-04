@@ -7,6 +7,18 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Phase 3: reflection engine with `Struct[T]`, `Slice[T]`, `Map[K,V]`
+  (package-level generic functions), and recursive `Fill` (pointers, slices,
+  arrays, maps, embedded and nested structs, `time.Time`), with a depth guard
+  for self-referential types.
+- `tags` package: robust, extensible `fake:` tag parser (provider, between,
+  min/max, len, nullable, oneof, default, unique, regexp; unknown keys kept in
+  Extra).
+- Cached per-type struct metadata in `internal` (analysis runs once).
+- YAML fake-spec front-end: `LoadSpec`, `Generator.Generate`,
+  `Generator.GenerateInto`, sharing one `Schema`/`FieldSpec` model with the
+  struct path.
+- Benchmarks for name, struct, fill, and schema generation.
 - Phase 2: thread-safe provider `registry` with `Context` helpers, `Clone`,
   and override-on-reregister.
 - Primitive providers: `person` (name/first/last), `internet`

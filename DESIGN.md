@@ -127,11 +127,17 @@ type Customer struct {
     Middle    *string `fake:"name,nullable=30"`  // 30% nil
 }
 
-c  := g.Struct[Customer]()      // one
-cs := g.Slice[Customer](100)    // many
-m  := g.Map[int, Order](100)    // keyed
+c  := faker.Struct[Customer](g)      // one
+cs := faker.Slice[Customer](g, 100)  // many
+m  := faker.Map[int, Order](g, 100)  // keyed
 var existing Customer; g.Fill(&existing)   // fill in place, recursive
 ```
+
+> **Go constraint:** methods cannot have type parameters, so the ideal
+> `g.Struct[Customer]()` does not compile. `Struct`/`Slice`/`Map` are therefore
+> package-level generic functions that take the Generator. `Fill` needs no type
+> parameter and stays a method. This is the only forced deviation from the
+> original API sketch.
 
 ### 4b. YAML fake-spec (standalone)
 

@@ -4,10 +4,10 @@ A modern fake-data library for Go 1.25+ — generic-first, concurrency-safe,
 deterministic, and extensible. Not a port of PHP Faker: this is what Faker would
 look like if designed today for idiomatic Go.
 
-> **Status: Phase 2.** Core `Generator`, random engine, functional options, the
-> pluggable `Sink`, a thread-safe provider registry, locale loader, and the
-> first primitive providers are in place. Struct/YAML generation, tags, and
-> uniqueness land in later phases. See [DESIGN.md](DESIGN.md) for the full plan.
+> **Status: Phase 3.** Struct generation (`Struct`/`Slice`/`Map`/`Fill`),
+> cached reflection metadata, the `fake:` tag parser, and YAML-driven generation
+> are in place on top of the Phase 1–2 core. Uniqueness and the full constraint
+> set land in Phase 4. See [DESIGN.md](DESIGN.md) for the full plan.
 
 ## Install
 
@@ -52,20 +52,40 @@ struct** or as **YAML**, both normalized to one internal `Schema`.
 
 ```go
 type Customer struct {
-    Name   string `fake:"name"`
-    Email  string `fake:"email,unique"`
-    Age    int    `fake:"between=18,65"`
+    ID     int     `fake:"-"`               // skipped
+    Name   string  `fake:"name"`
+    Email  string  `fake:"email"`
+    Age    int     `fake:"between=18,65"`
+    Status string  `fake:"oneof=active,pending"`
+    Middle *string `fake:"name,nullable=30"` // 30% nil
 }
-cs := g.Slice[Customer](100)   // (Phase 3)
+
+c  := faker.Struct[Customer](g)       // one (methods can't take type params)
+cs := faker.Slice[Customer](g, 100)   // many
+m  := faker.Map[int, Customer](g, 100)
+
+var existing Customer
+g.Fill(&existing)                     // fill in place, recursive
+```
+
+```go
+schema, _ := faker.LoadSpec(file)     // YAML fake-spec -> Schema
+rows, _   := g.Generate(schema)       // []map[string]any
+g.GenerateInto(schema, faker.JSONSink(os.Stdout))
 ```
 
 ```yaml
 entity: Customer
 count: 100
 fields:
+  - name: Name    provider: name
   - name: Email   provider: email   unique: true
   - name: Age     provider: int     between: [18, 65]
+  - name: Status  provider: oneof   values: [active, pending]
 ```
+
+Both the struct tags and the YAML normalize to the same internal `Schema`, so
+the generation engine never knows which front-end produced it.
 
 ## Pluggable sinks
 
