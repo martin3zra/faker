@@ -15,11 +15,14 @@ type FieldSpec struct {
 
 // Schema is a front-end-independent description of an entity to generate. It is
 // the single internal model that Go structs, YAML fake-specs, and camel
-// migration YAML all normalize to.
+// compact specs all normalize to.
 type Schema struct {
 	Entity string
 	Count  int
 	Fields []FieldSpec
+	// States lists named states declared in the spec (e.g. void, paid). The
+	// builder package turns each into a state that sets the status field.
+	States []string
 }
 
 // Row is one generated record. A typed fast-path may be added later; the map

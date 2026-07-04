@@ -56,6 +56,12 @@ func LoadCamel(r io.Reader) (Schema, error) {
 				return Schema{}, fmt.Errorf("%w: count %q: %v", ErrInvalidSpec, val.Value, err)
 			}
 			out.Count = n
+		case "state", "states":
+			names, err := parseStates(val)
+			if err != nil {
+				return Schema{}, err
+			}
+			out.States = names
 		default:
 			if out.Entity == "" {
 				out.Entity = val.Value
@@ -70,6 +76,20 @@ func LoadCamel(r io.Reader) (Schema, error) {
 		return Schema{}, fmt.Errorf("%w: no props", ErrInvalidSpec)
 	}
 	return out, nil
+}
+
+func parseStates(seq *yaml.Node) ([]string, error) {
+	if seq.Kind != yaml.SequenceNode {
+		return nil, fmt.Errorf("%w: state must be a list", ErrInvalidSpec)
+	}
+	names := make([]string, 0, len(seq.Content))
+	for _, item := range seq.Content {
+		if item.Value == "" {
+			return nil, fmt.Errorf("%w: empty state name", ErrInvalidSpec)
+		}
+		names = append(names, item.Value)
+	}
+	return names, nil
 }
 
 func parseProps(seq *yaml.Node) ([]FieldSpec, error) {

@@ -7,6 +7,17 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Phase 5a: `builder` package — fluent, type-safe test-data factories.
+  `Factory[T]` with `With` (Go traits), `DefineState`/`State` (named states),
+  `Set` (overrides), `Count`/`One`/`Many`/`Build`. `Trait[T] = func(*T)`.
+- `FromSchema[T]` wires camel `state:` declarations into convention states that
+  set the model's status field.
+- camel spec: `state:`/`states:` list parsed into `Schema.States`.
+- Known limitation: `FromSchema` applies states only; YAML *field* directives are
+  not yet overlaid onto the typed struct (base generation uses struct tags).
+  Bridge planned for 5b.
+
+### Added
 - Phase 4: `unique` engine (per-scope collision detect + bounded retry +
   `ErrExhausted`), wired to the `unique` directive on both the struct and YAML
   paths; `WithUnique` to share a scope across Generators.

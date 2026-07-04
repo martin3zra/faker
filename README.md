@@ -123,6 +123,42 @@ users, err := faker.Slice[User](g, 10_000) // all IDs and emails distinct
 
 Share one scope across generators with `faker.WithUnique(tracker)`.
 
+### Test-data builders
+
+Fluent, type-safe factories with states and overrides (runtime, no codegen):
+
+```go
+var Active = builder.Trait[Customer](func(c *Customer) { c.Status = "active" })
+func CreditLimit(n int) builder.Trait[Customer] {
+    return func(c *Customer) { c.CreditLimit = n }
+}
+
+customer := builder.New[Customer](g).
+    With(Active, CreditLimit(1000)).
+    Build()
+
+customers, _ := builder.New[Customer](g).With(Active).Count(100).Many()
+```
+
+Named states from a camel spec's `state:` list:
+
+```yaml
+model: invoice
+state:
+  - void
+  - paid
+  - overdue
+```
+
+```go
+schema, _ := faker.LoadCamel(f)
+inv := builder.FromSchema[Invoice](g, schema).State("paid").Build()
+```
+
+Relations (`Has`, `recycle`) and persistence (`Create`) are on the roadmap
+(Phases 5b–5c). A CLI that emits typed method sugar
+(`Customer(g).Active().CreditLimit(1000).Build()`) is planned for Phase 6.
+
 ## Pluggable sinks
 
 Generation is decoupled from destination. In-memory and JSON ship now; DB / CSV
