@@ -78,10 +78,17 @@ g.GenerateInto(schema, faker.JSONSink(os.Stdout))
 entity: Customer
 count: 100
 fields:
-  - name: Name    provider: name
-  - name: Email   provider: email   unique: true
-  - name: Age     provider: int     between: [18, 65]
-  - name: Status  provider: oneof   values: [active, pending]
+  - name: Name
+    provider: name
+  - name: Email
+    provider: email
+    unique: true
+  - name: Age
+    provider: int
+    between: [18, 65]
+  - name: Status
+    provider: oneof
+    values: [active, pending]
 ```
 
 Both the struct tags and the YAML normalize to the same internal `Schema`, so

@@ -92,6 +92,15 @@ func (g *Generator) fill(v reflect.Value, tag tags.Tag, depth int) error {
 		}
 	}
 
+	// Dereference pointers before applying directives so that provider, oneof,
+	// and default all target the pointed-to element rather than the pointer.
+	if v.Kind() == reflect.Ptr {
+		if v.IsNil() {
+			v.Set(reflect.New(v.Type().Elem()))
+		}
+		return g.fill(v.Elem(), clearNullable(tag), depth+1)
+	}
+
 	// oneof short-circuits type inference.
 	if len(tag.OneOf) > 0 {
 		return setFromString(v, random.Pick(g.src, tag.OneOf))
@@ -114,14 +123,8 @@ func (g *Generator) fill(v reflect.Value, tag tags.Tag, depth int) error {
 
 func (g *Generator) fillByType(v reflect.Value, tag tags.Tag, depth int) error {
 	switch v.Kind() {
-	case reflect.Ptr:
-		if v.IsNil() {
-			v.Set(reflect.New(v.Type().Elem()))
-		}
-		return g.fill(v.Elem(), clearNullable(tag), depth+1)
-
 	case reflect.Struct:
-		if v.Type() == reflect.TypeOf(time.Time{}) {
+		if v.Type() == reflect.TypeFor[time.Time]() {
 			v.Set(reflect.ValueOf(g.randomTime()))
 			return nil
 		}

@@ -146,12 +146,22 @@ var existing Customer; g.Fill(&existing)   // fill in place, recursive
 entity: Customer
 count: 100
 fields:
-  - name: Name      provider: name
-  - name: Email     provider: email      unique: true
-  - name: Age       provider: int        between: [18, 65]
-  - name: Status    provider: oneof      values: [active, pending]
-  - name: Country   provider: country
-  - name: Middle    provider: name       nullable: 30
+  - name: Name
+    provider: name
+  - name: Email
+    provider: email
+    unique: true
+  - name: Age
+    provider: int
+    between: [18, 65]
+  - name: Status
+    provider: oneof
+    values: [active, pending]
+  - name: Country
+    provider: country
+  - name: Middle
+    provider: name
+    nullable: 30
 ```
 
 ### 4c. camel migration YAML (adapter)

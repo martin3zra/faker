@@ -74,6 +74,46 @@ func TestGenerateIntoOpenError(t *testing.T) {
 	}
 }
 
+// PtrFields checks that provider, oneof, and default apply through a pointer
+// when nullable keeps it non-nil (regression: previously errored on *string).
+type PtrFields struct {
+	Name   *string `fake:"name,nullable=0"`
+	Status *string `fake:"oneof=active,pending,nullable=0"`
+	Level  *string `fake:"default=basic,nullable=0"`
+	Age    *int    `fake:"between=18,65,nullable=0"`
+}
+
+func TestPointerProviderOneofDefault(t *testing.T) {
+	g := faker.New(faker.WithSeed(1))
+	for range 50 {
+		p, err := faker.Struct[PtrFields](g)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if p.Name == nil || !contains(*p.Name, " ") {
+			t.Fatalf("ptr provider failed: %v", p.Name)
+		}
+		if p.Status == nil || (*p.Status != "active" && *p.Status != "pending") {
+			t.Fatalf("ptr oneof failed: %v", p.Status)
+		}
+		if p.Level == nil || *p.Level != "basic" {
+			t.Fatalf("ptr default failed: %v", p.Level)
+		}
+		if p.Age == nil || *p.Age < 18 || *p.Age > 65 {
+			t.Fatalf("ptr between failed: %v", p.Age)
+		}
+	}
+}
+
+func contains(s, sub string) bool {
+	for i := 0; i+len(sub) <= len(s); i++ {
+		if s[i:i+len(sub)] == sub {
+			return true
+		}
+	}
+	return false
+}
+
 func TestValueUnknownProviderIsWrapped(t *testing.T) {
 	g := faker.New()
 	_, err := g.Value("nope")
